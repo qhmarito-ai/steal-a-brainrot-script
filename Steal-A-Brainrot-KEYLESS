@@ -1,0 +1,250 @@
+-- Delta Executor Script for Steal a Brainrot
+-- Features: Auto-farm, speed hack, jump power, noclip, ESP, teleport
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local RootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- GUI Setup
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local CloseBtn = Instance.new("TextButton")
+
+ScreenGui.Name = "BrainrotHack"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.1, 0, 0.1, 0)
+MainFrame.Size = UDim2.new(0, 300, 0, 400)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Title.BorderSizePixel = 0
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Font = Enum.Font.SourceSansBold
+Title.Text = "🧠 Steal a Brainrot Hack"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 18
+
+CloseBtn.Parent = MainFrame
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Position = UDim2.new(1, -30, 0, 5)
+CloseBtn.Size = UDim2.new(0, 25, 0, 25)
+CloseBtn.Font = Enum.Font.SourceSans
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 16
+
+-- Toggle Buttons
+local function createToggle(name, posY, callback)
+    local ToggleFrame = Instance.new("Frame")
+    local ToggleBtn = Instance.new("TextButton")
+    local ToggleLabel = Instance.new("TextLabel")
+    local Enabled = false
+    
+    ToggleFrame.Parent = MainFrame
+    ToggleFrame.BackgroundTransparency = 1
+    ToggleFrame.Position = UDim2.new(0, 10, 0, posY)
+    ToggleFrame.Size = UDim2.new(1, -20, 0, 35)
+    
+    ToggleLabel.Parent = ToggleFrame
+    ToggleLabel.BackgroundTransparency = 1
+    ToggleLabel.Position = UDim2.new(0, 10, 0, 0)
+    ToggleLabel.Size = UDim2.new(0.6, 0, 1, 0)
+    ToggleLabel.Font = Enum.Font.SourceSans
+    ToggleLabel.Text = name
+    ToggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleLabel.TextSize = 14
+    ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    
+    ToggleBtn.Parent = ToggleFrame
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+    ToggleBtn.BorderSizePixel = 0
+    ToggleBtn.Position = UDim2.new(0.7, 0, 0.15, 0)
+    ToggleBtn.Size = UDim2.new(0.25, 0, 0.7, 0)
+    ToggleBtn.Font = Enum.Font.SourceSans
+    ToggleBtn.Text = "OFF"
+    ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleBtn.TextSize = 12
+    
+    ToggleBtn.MouseButton1Click:Connect(function()
+        Enabled = not Enabled
+        ToggleBtn.Text = Enabled and "ON" or "OFF"
+        ToggleBtn.BackgroundColor3 = Enabled and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(100, 100, 100)
+        callback(Enabled)
+    end)
+    
+    return ToggleFrame
+end
+
+-- Features
+local speedEnabled = false
+local jumpEnabled = false
+local noclipEnabled = false
+local espEnabled = false
+
+-- Speed Hack
+createToggle("Speed Hack (50)", 50, function(enabled)
+    speedEnabled = enabled
+    if enabled then
+        Humanoid.WalkSpeed = 50
+    else
+        Humanoid.WalkSpeed = 16
+    end
+end)
+
+-- Jump Power
+createToggle("Jump Power (100)", 90, function(enabled)
+    jumpEnabled = enabled
+    if enabled then
+        Humanoid.JumpPower = 100
+    else
+        Humanoid.JumpPower = 50
+    end
+end)
+
+-- Noclip
+local noclipConnection
+createToggle("Noclip", 130, function(enabled)
+    noclipEnabled = enabled
+    if enabled then
+        noclipConnection = game:GetService("RunService").Stepped:Connect(function()
+            for _, part in pairs(Character:GetDescendants()) do
+                if part:IsA("BasePart") and part.CanCollide then
+                    part.CanCollide = false
+                end
+            end
+        end)
+    else
+        if noclipConnection then
+            noclipConnection:Disconnect()
+        end
+        for _, part in pairs(Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = true
+            end
+        end
+    end
+end)
+
+-- ESP for Brainrot items/players
+createToggle("ESP (Brainrot Items)", 170, function(enabled)
+    espEnabled = enabled
+    if enabled then
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj.Name:lower():find("brain") or obj.Name:lower():find("rot") or obj:IsA("Tool") then
+                local highlight = Instance.new("Highlight")
+                highlight.Parent = obj
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 0)
+            end
+        end
+    else
+        for _, highlight in pairs(workspace:GetDescendants()) do
+            if highlight:IsA("Highlight") then
+                highlight:Destroy()
+            end
+        end
+    end
+end)
+
+-- Auto Farm (Steal brainrot items)
+local autoFarmConn
+createToggle("Auto Farm", 210, function(enabled)
+    if enabled then
+        autoFarmConn = game:GetService("RunService").Heartbeat:Connect(function()
+            for _, obj in pairs(workspace:GetChildren()) do
+                if obj.Name:lower():find("brain") or obj.Name:lower():find("rot") or obj:IsA("Tool") then
+                    if obj:FindFirstChild("Handle") then
+                        obj.Handle.CFrame = RootPart.CFrame
+                        firetouchinterest(RootPart, obj.Handle, 0)
+                        wait()
+                        firetouchinterest(RootPart, obj.Handle, 1)
+                    end
+                end
+            end
+        end)
+    else
+        if autoFarmConn then
+            autoFarmConn:Disconnect()
+        end
+    end
+end)
+
+-- Teleport to nearest brainrot
+local tpBtn = Instance.new("TextButton")
+tpBtn.Parent = MainFrame
+tpBtn.BackgroundColor3 = Color3.fromRGB(0, 162, 255)
+tpBtn.BorderSizePixel = 0
+tpBtn.Position = UDim2.new(0, 10, 0, 250)
+tpBtn.Size = UDim2.new(1, -20, 0, 35)
+tpBtn.Font = Enum.Font.SourceSansBold
+tpBtn.Text = "Teleport to Nearest Brainrot"
+tpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+tpBtn.TextSize = 14
+
+tpBtn.MouseButton1Click:Connect(function()
+    local nearest = nil
+    local shortestDist = math.huge
+    
+    for _, obj in pairs(workspace:GetChildren()) do
+        if obj.Name:lower():find("brain") or obj.Name:lower():find("rot") then
+            if obj:FindFirstChild("Handle") then
+                local dist = (RootPart.Position - obj.Handle.Position).Magnitude
+                if dist < shortestDist then
+                    shortestDist = dist
+                    nearest = obj.Handle
+                end
+            end
+        end
+    end
+    
+    if nearest then
+        RootPart.CFrame = nearest.CFrame * CFrame.new(0, 5, 0)
+    end
+end)
+
+-- Character Respawn Handler
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+    Character = newChar
+    Humanoid = Character:WaitForChild("Humanoid")
+    RootPart = Character:WaitForChild("HumanoidRootPart")
+    
+    -- Reset features on respawn
+    if speedEnabled then Humanoid.WalkSpeed = 50 end
+    if jumpEnabled then Humanoid.JumpPower = 100 end
+end)
+
+-- Close Button
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Anti-detection (basic)
+local mt = getrawmetatable(game)
+local oldNamecall = mt.__namecall
+setreadonly(mt, false)
+
+mt.__namecall = newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+    
+    if method == "Kick" or method == "Destroy" then
+        return
+    end
+    
+    return oldNamecall(self, ...)
+end)
+
+setreadonly(mt, true)
+
+print("🧠 Steal a Brainrot Hack loaded! Check your screen.")
